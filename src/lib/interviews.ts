@@ -9,21 +9,49 @@ export type Embed =
   | { provider: "youtube"; id: string; url: string }
   | { provider: "facebook"; url: string };
 
-export const PROVIDER_LABEL = { youtube: "يوتيوب", facebook: "فيسبوك" } as const;
+export const PROVIDER_LABEL = {
+  youtube: "يوتيوب",
+  facebook: "فيسبوك",
+} as const;
 
 const YT_ID = /^[\w-]{11}$/;
 const FB_ORIGIN = "https://www.facebook.com";
 
 /**
- * Accepts ONLY a single video on YouTube or Facebook. Anything else returns null,
- * so a page, a profile, a playlist or a random site can never reach an <iframe>.
- * The returned `url` is rebuilt from the parsed parts (tracking params are dropped).
+ * If the editor pasted an embed code (<iframe ... src="...">), pull the src out of it.
+ * Facebook's embed code wraps the real video link in ?href=..., so unwrap that too.
+ * The result is only a candidate: it still goes through the strict checks below.
+ */
+function fromEmbedCode(input: string): string {
+  if (!/<iframe/i.test(input)) return input;
+
+  const m = input.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
+  if (!m) return input;
+
+  const src = m[1].replace(/&amp;/g, "&");
+  try {
+    const u = new URL(src);
+    const host = u.hostname.toLowerCase().replace(/^(www|m|web|mbasic)\./, "");
+    if (host === "facebook.com" && u.pathname.startsWith("/plugins/")) {
+      return u.searchParams.get("href") ?? src; // the real video link
+    }
+  } catch {
+    /* fall through */
+  }
+  return src; // e.g. youtube.com/embed/ID
+}
+
+/**
+ * Accepts ONLY a single video on YouTube or Facebook (as a link OR as pasted embed code).
+ * Anything else returns null, so a page, a profile, a playlist or a random site can
+ * never reach an <iframe>. The returned `url` is rebuilt from the parsed parts
+ * (tracking params are dropped).
  */
 export function parseVideo(input?: string | null): Embed | null {
   if (!input) return null;
   let u: URL;
   try {
-    u = new URL(input.trim());
+    u = new URL(fromEmbedCode(input.trim()).trim());
   } catch {
     return null;
   }
@@ -41,7 +69,11 @@ export function parseVideo(input?: string | null): Embed | null {
 
     // "videoseries" is exactly 11 characters: it is the embed path of a PLAYLIST, not a video
     return id && id !== "videoseries" && YT_ID.test(id)
-      ? { provider: "youtube", id, url: `https://www.youtube.com/watch?v=${id}` }
+      ? {
+          provider: "youtube",
+          id,
+          url: `https://www.youtube.com/watch?v=${id}`,
+        }
       : null;
   }
 
@@ -77,7 +109,13 @@ export function parseVideo(input?: string | null): Embed | null {
   return null;
 }
 
-function plural(n: number, one: string, two: string, few: string, many: string) {
+function plural(
+  n: number,
+  one: string,
+  two: string,
+  few: string,
+  many: string,
+) {
   if (n === 1) return one;
   if (n === 2) return two;
   return `${n} ${n <= 10 ? few : many}`;

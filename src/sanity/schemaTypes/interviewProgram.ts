@@ -3,16 +3,58 @@ import { parseVideo } from "@/lib/interviews";
 
 // Arabic-friendly slug (Sanity's default slugify removes Arabic letters).
 // If you already have your own slugify helper, you can import it instead.
+// Arabic -> Latin letters, so the slug can be generated from the Arabic title.
+const AR: Record<string, string> = {
+  ا: "a",
+  أ: "a",
+  إ: "i",
+  آ: "a",
+  ٱ: "a",
+  ء: "",
+  ب: "b",
+  ت: "t",
+  ث: "th",
+  ج: "j",
+  ح: "h",
+  خ: "kh",
+  د: "d",
+  ذ: "th",
+  ر: "r",
+  ز: "z",
+  س: "s",
+  ش: "sh",
+  ص: "s",
+  ض: "d",
+  ط: "t",
+  ظ: "z",
+  ع: "a",
+  غ: "gh",
+  ف: "f",
+  ق: "q",
+  ك: "k",
+  ل: "l",
+  م: "m",
+  ن: "n",
+  ه: "h",
+  ة: "a",
+  و: "w",
+  ى: "a",
+  ي: "y",
+  ئ: "y",
+  ؤ: "w",
+};
+
 const slugify = (input: string) =>
   input
+    .replace(/[\u064B-\u065F\u0640]/g, "") // Arabic diacritics and tatweel
+    .split("")
+    .map((c) => AR[c] ?? c)
+    .join("")
     .toLowerCase()
-    .normalize("NFKC")
-    .trim()
-    .replace(/[^\p{L}\p{N}\s-]/gu, "")
-    .replace(/[\s_]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
     .slice(0, 80);
+
 
 export const interviewProgram = defineType({
   name: "interviewProgram",
@@ -31,7 +73,15 @@ export const interviewProgram = defineType({
       type: "slug",
       description: "يُستخدم في رابط الصفحة. اضغطي «Generate» لإنشائه من الاسم.",
       options: { source: "title", slugify },
-      validation: (r) => r.required(),
+      validation: (rule) =>
+        rule.required().custom((value) => {
+          const s = value?.current;
+          if (!s) return true;
+          return (
+            /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s) ||
+            "حروف إنجليزية صغيرة وأرقام وشرطات (-) فقط"
+          );
+        }),
     }),
     defineField({
       name: "layout",
@@ -78,22 +128,20 @@ export const interviewProgram = defineType({
               type: "string",
               validation: (r) => r.required(),
             }),
-            defineField({
-              name: "url",
-              title: "رابط الفيديو",
-              type: "url",
-              description:
-                "الصقي رابط فيديو واحد من يوتيوب أو فيسبوك (وليس قائمة تشغيل أو صفحة). يجب أن يكون الفيديو عامًا (Public).",
-              validation: (r) =>
-                r
-                  .required()
-                  .uri({ scheme: ["https", "http"] })
-                  .custom((v) =>
-                    parseVideo(v)
-                      ? true
-                      : "الرابط غير مدعوم: استخدمي رابط فيديو واحد من يوتيوب أو فيسبوك.",
-                  ),
-            }),
+      defineField({
+        name: "url",
+        title: "رابط الفيديو أو كود التضمين",
+        type: "text",
+        rows: 3,
+        description:
+          "يوتيوب: الصقي رابط الفيديو. فيسبوك: الصقي الرابط الكامل من شريط العنوان، أو كود التضمين (iframe) من القائمة ⋯ ← تضمين. يجب أن يكون الفيديو عامًا (Public) وليس قائمة تشغيل أو صفحة.",
+        validation: (r) =>
+          r.required().custom((v) =>
+            parseVideo(v as string | undefined)
+              ? true
+              : "غير مدعوم: استخدمي رابط فيديو واحد من يوتيوب أو فيسبوك، أو كود التضمين الخاص به.",
+          ),
+      }),
             defineField({
               name: "description",
               title: "وصف الفيديو",
