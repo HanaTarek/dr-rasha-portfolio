@@ -1,5 +1,5 @@
 {
-  "createdAt": "2026-11-27T20:25:02.821Z",
+  "createdAt": "2026-12-07T01:43:20.229Z",
   "studioVersion": "6.24.0",
   "version": 3,
   "workspaces": [
@@ -15,7 +15,7 @@
       },
       "name": "default",
       "projectId": "uc6805ie",
-      "schema": "92116db4.create-schema.json",
+      "schema": "5f0bb6e5.create-schema.json",
       "title": "موقع أ.د. رشا محمد أشرف",
       "tools": "6cdec05c.create-tools.json"
     }

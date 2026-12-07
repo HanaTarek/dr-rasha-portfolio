@@ -8,6 +8,7 @@ import {
 } from "./blocks";
 import { articleType } from "./article";
 import { bookType } from "./book";
+import { certificateType } from "./certificate";
 import { researchType } from "./research";
 import { interviewProgram } from "./interviewProgram";
 
@@ -20,6 +21,7 @@ export const schemaTypes = [
   contactSection,
   articleType,
   bookType,
+  certificateType,
   researchType,
   interviewProgram,
 ];

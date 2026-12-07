@@ -31,6 +31,7 @@ export default defineConfig({
             S.documentTypeListItem("book").title("الكتب"), // <-- جديد
             S.documentTypeListItem("interviewProgram").title("اللقاءات"),
             S.documentTypeListItem("research").title("الرسائل العلمية"),
+            S.documentTypeListItem("certificate").title("الشهادات"),
           ]),
     }),
     // المعاينة المباشرة: الموقع داخل لوحة التحرير مع النقر للتعديل
@@ -87,6 +88,14 @@ export default defineConfig({
                   href: doc?.slug ? `/interviews#${doc.slug}` : "/interviews",
                 },
                 { title: "صفحة اللقاءات", href: "/interviews" },
+              ],
+            }),
+          }),
+          certificate: defineLocations({
+            select: { title: "title" },
+            resolve: (doc) => ({
+              locations: [
+                { title: doc?.title || "شهادة", href: "/certificates" },
               ],
             }),
           }),

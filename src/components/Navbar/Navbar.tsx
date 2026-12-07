@@ -12,7 +12,7 @@ const links = [
   { label: "الكتب", href: "/books" },
   { label: "الرسائل", href: "/research" },
   { label: "المقالات", href: "/articles" },
-  // { label: "الشهادات", href: "#" },
+  { label: "الشهادات", href: "/certificates" },
 ];
 
 const focusGold =
