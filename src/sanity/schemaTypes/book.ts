@@ -42,7 +42,7 @@ const AR: Record<string, string> = {
   ؤ: "w",
 };
 
-const slugify = (input: string) =>
+export const slugify = (input: string) =>
   input
     .replace(/[\u064B-\u065F\u0640]/g, "") // Arabic diacritics and tatweel
     .split("")

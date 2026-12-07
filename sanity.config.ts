@@ -32,6 +32,7 @@ export default defineConfig({
             S.documentTypeListItem("interviewProgram").title("اللقاءات"),
             S.documentTypeListItem("research").title("الرسائل العلمية"),
             S.documentTypeListItem("certificate").title("الشهادات"),
+            S.documentTypeListItem("galleryEvent").title("معرض الفعاليات"),
           ]),
     }),
     // المعاينة المباشرة: الموقع داخل لوحة التحرير مع النقر للتعديل
@@ -88,6 +89,18 @@ export default defineConfig({
                   href: doc?.slug ? `/interviews#${doc.slug}` : "/interviews",
                 },
                 { title: "صفحة اللقاءات", href: "/interviews" },
+              ],
+            }),
+          }),
+          galleryEvent: defineLocations({
+            select: { title: "title", slug: "slug.current" },
+            resolve: (doc) => ({
+              locations: [
+                {
+                  title: doc?.title || "فعالية",
+                  href: doc?.slug ? `/gallery/${doc.slug}` : "/gallery",
+                },
+                { title: "معرض الفعاليات", href: "/gallery" },
               ],
             }),
           }),

@@ -9,6 +9,7 @@ import {
 import { articleType } from "./article";
 import { bookType } from "./book";
 import { certificateType } from "./certificate";
+import { galleryEventType } from "./galleryEvent";
 import { researchType } from "./research";
 import { interviewProgram } from "./interviewProgram";
 
@@ -22,6 +23,7 @@ export const schemaTypes = [
   articleType,
   bookType,
   certificateType,
+  galleryEventType,
   researchType,
   interviewProgram,
 ];
