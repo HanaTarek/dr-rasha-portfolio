@@ -12,10 +12,10 @@ const focusGold =
 
 const navBtn = `absolute top-1/2 z-10 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-line bg-bg/90 text-ink backdrop-blur transition-colors hover:bg-teal hover:text-white motion-reduce:transition-none ${focusGold}`;
 
-const chevron = (d: string) => (
+const chevron = (d: string, size = 20) => (
   <svg
-    width="20"
-    height="20"
+    width={size}
+    height={size}
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -32,11 +32,11 @@ const chevron = (d: string) => (
  * The "slideshow" lives here: a native <dialog> (focus trap, Esc, page behind it inert,
  * all for free) showing ONE image at full size next to the certificate's full description.
  *
- * A certificate can have several images (pages / sides). The image arrows, the ← → keys and
- * a swipe walk through every image: the pages of this certificate first, then on to the next
- * certificate. A thumbnail strip jumps straight to a page, and "السابقة / التالية" in the
- * details panel jump between certificates. The page is RTL, so "next" is on the LEFT and
- * ArrowLeft moves forward.
+ * Two separate sets of controls, so it is always clear what an arrow does:
+ *  - arrows ON THE IMAGE (+ thumbnails, ← → keys, swipe): the images of THIS certificate only
+ *    (they loop; they only exist when the certificate has more than one image);
+ *  - arrows in the TOP BAR (+ ↑ ↓ / PageUp PageDown keys): previous / next CERTIFICATE.
+ * The page is RTL, so "next" is on the LEFT and ArrowLeft moves forward.
  */
 export default function CertificateLightbox({
   items,
@@ -76,18 +76,13 @@ export default function CertificateLightbox({
   const item = open ? items[open.index] : undefined;
   const page = item ? Math.min(open!.page, item.pages.length - 1) : 0;
   const pageCount = item?.pages.length ?? 0;
-  const totalImages = items.reduce((n, c) => n + c.pages.length, 0);
-
-  // step one image forward / back, crossing certificates at the ends
+  // images of THIS certificate only (loops)
   const step = (delta: 1 | -1) => {
-    if (!open || !item || totalImages < 2) return;
-    const next = page + delta;
-    if (next >= 0 && next < pageCount) return onChange(open.index, next);
-    const ci = (open.index + delta + count) % count;
-    onChange(ci, delta === 1 ? 0 : items[ci].pages.length - 1);
+    if (!open || pageCount < 2) return;
+    onChange(open.index, (page + delta + pageCount) % pageCount);
   };
 
-  // jump to the first page of the previous / next certificate
+  // previous / next CERTIFICATE (loops), always starting at its first image
   const jump = (delta: 1 | -1) => {
     if (!open || count < 2) return;
     onChange((open.index + delta + count) % count, 0);
@@ -95,21 +90,21 @@ export default function CertificateLightbox({
 
   // warm the cache for the neighbouring images so flipping feels instant
   useEffect(() => {
-    if (!open || !item || totalImages < 2) return;
-    const nextI =
-      page + 1 < pageCount ? [open.index, page + 1] : [(open.index + 1) % count, 0];
-    const prevI =
-      page > 0
-        ? [open.index, page - 1]
-        : [
-            (open.index - 1 + count) % count,
-            items[(open.index - 1 + count) % count].pages.length - 1,
-          ];
-    [nextI, prevI].forEach(([ci, pi]) => {
+    if (!open || !item) return;
+    const urls: string[] = [];
+    if (pageCount > 1) {
+      urls.push(item.pages[(page + 1) % pageCount].full.src);
+      urls.push(item.pages[(page - 1 + pageCount) % pageCount].full.src);
+    }
+    if (count > 1) {
+      urls.push(items[(open.index + 1) % count].pages[0].full.src);
+      urls.push(items[(open.index - 1 + count) % count].pages[0].full.src);
+    }
+    urls.forEach((src) => {
       const img = new window.Image();
-      img.src = items[ci].pages[pi].full.src;
+      img.src = src;
     });
-  }, [open, item, page, pageCount, count, items, totalImages]);
+  }, [open, item, page, pageCount, count, items]);
 
   const current = item?.pages[page];
 
@@ -123,53 +118,84 @@ export default function CertificateLightbox({
         if (e.target === ref.current) onClose();
       }}
       onKeyDown={(e) => {
-        if (e.key === "ArrowLeft") {
+        // ← → : images of this certificate (or, if it has only one, the certificates)
+        // ↑ ↓ / PageUp PageDown : certificates
+        const act = (fn: () => void) => {
           e.preventDefault();
-          step(1);
-        } else if (e.key === "ArrowRight") {
-          e.preventDefault();
-          step(-1);
-        }
+          fn();
+        };
+        if (e.key === "ArrowLeft") act(() => (pageCount > 1 ? step(1) : jump(1)));
+        else if (e.key === "ArrowRight")
+          act(() => (pageCount > 1 ? step(-1) : jump(-1)));
+        else if (e.key === "ArrowDown" || e.key === "PageDown") act(() => jump(1));
+        else if (e.key === "ArrowUp" || e.key === "PageUp") act(() => jump(-1));
       }}
       className="m-auto max-h-[calc(100dvh-24px)] w-[min(1100px,calc(100%-24px))] overflow-hidden rounded-2xl border border-line bg-surface p-0 text-ink open:flex open:flex-col backdrop:bg-black/80"
     >
       {item && current && open && (
         <>
-          {/* top bar */}
+          {/* top bar: category on the start side; certificate arrows + close on the end side */}
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
-            <span className="inline-flex items-center gap-2 text-[15px] font-bold text-muted">
+            <span className="inline-flex min-w-0 items-center gap-2 text-[15px] font-bold text-muted">
               <span className="text-teal">
                 <CategoryIcon category={item.category} />
               </span>
-              {CATEGORY_META[item.category].label}
-              {count > 1 && (
-                <span
-                  dir="ltr"
-                  className="rounded-full border border-line bg-bg px-2.5 text-[13px] font-extrabold text-teal"
-                >
-                  {open.index + 1} / {count}
-                </span>
-              )}
+              <span className="truncate">{CATEGORY_META[item.category].label}</span>
             </span>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="إغلاق"
-              className={`grid size-9 cursor-pointer place-items-center rounded-full border border-line bg-bg text-ink hover:bg-teal hover:text-white ${focusGold}`}
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                aria-hidden="true"
+
+            <div className="flex shrink-0 items-center gap-2">
+              {count > 1 && (
+                <div
+                  role="group"
+                  aria-label="التنقل بين الشهادات"
+                  className="flex items-center gap-1 rounded-full border border-line bg-bg p-1"
+                >
+                  <button
+                    type="button"
+                    onClick={() => jump(-1)}
+                    aria-label="الشهادة السابقة"
+                    title="الشهادة السابقة"
+                    className={`grid size-8 cursor-pointer place-items-center rounded-full text-teal hover:bg-teal hover:text-white ${focusGold}`}
+                  >
+                    {chevron("M9 6l6 6-6 6", 18)}
+                  </button>
+                  <span className="px-1 text-[13px] font-bold text-muted">
+                    <span className="max-[480px]:hidden">شهادة </span>
+                    <span dir="ltr" className="font-extrabold text-ink">
+                      {open.index + 1} / {count}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => jump(1)}
+                    aria-label="الشهادة التالية"
+                    title="الشهادة التالية"
+                    className={`grid size-8 cursor-pointer place-items-center rounded-full text-teal hover:bg-teal hover:text-white ${focusGold}`}
+                  >
+                    {chevron("M15 6l-6 6 6 6", 18)}
+                  </button>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="إغلاق"
+                className={`grid size-9 cursor-pointer place-items-center rounded-full border border-line bg-bg text-ink hover:bg-teal hover:text-white ${focusGold}`}
               >
-                <path d="M6 6l12 12M18 6 6 18" />
-              </svg>
-            </button>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[3fr_2fr] lg:overflow-hidden">
@@ -185,7 +211,11 @@ export default function CertificateLightbox({
                   const dx = e.changedTouches[0].clientX - touchX.current;
                   touchX.current = null;
                   // RTL: swiping left = next
-                  if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+                  if (Math.abs(dx) > 50) {
+                    const d = dx < 0 ? 1 : -1;
+                    if (pageCount > 1) step(d);
+                    else jump(d);
+                  }
                 }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -213,12 +243,12 @@ export default function CertificateLightbox({
                   </span>
                 )}
 
-                {totalImages > 1 && (
+                {pageCount > 1 && (
                   <>
                     <button
                       type="button"
                       onClick={() => step(-1)}
-                      aria-label="الصورة السابقة"
+                      aria-label="الصورة السابقة في هذه الشهادة"
                       className={`${navBtn} right-3`}
                     >
                       {chevron("M9 6l6 6-6 6")}
@@ -226,7 +256,7 @@ export default function CertificateLightbox({
                     <button
                       type="button"
                       onClick={() => step(1)}
-                      aria-label="الصورة التالية"
+                      aria-label="الصورة التالية في هذه الشهادة"
                       className={`${navBtn} left-3`}
                     >
                       {chevron("M15 6l-6 6 6 6")}
@@ -316,24 +346,6 @@ export default function CertificateLightbox({
                 </svg>
               </a>
 
-              {count > 1 && (
-                <div className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-4 text-[15px] font-bold">
-                  <button
-                    type="button"
-                    onClick={() => jump(-1)}
-                    className={`cursor-pointer rounded-full px-3 py-1.5 text-teal hover:bg-bg ${focusGold}`}
-                  >
-                    الشهادة السابقة
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => jump(1)}
-                    className={`cursor-pointer rounded-full px-3 py-1.5 text-teal hover:bg-bg ${focusGold}`}
-                  >
-                    الشهادة التالية
-                  </button>
-                </div>
-              )}
             </div>
           </div>
         </>
