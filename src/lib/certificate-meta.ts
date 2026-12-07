@@ -27,6 +27,17 @@ export const CATEGORY_META: Record<CertificateCategory, { label: string }> = {
 export const isCategory = (v: unknown): v is CertificateCategory =>
   typeof v === "string" && v in CATEGORY_META;
 
+/** One image of a certificate (a certificate can have several pages / sides). */
+export type CertificatePage = {
+  alt: string;
+  width: number;
+  height: number;
+  thumb: { src: string; srcSet: string };
+  full: { src: string; srcSet: string };
+  /** untouched original file, for "open full size" */
+  original: string;
+};
+
 /** What the client components receive: plain strings only, URLs already built on the server. */
 export type CertificateView = {
   id: string;
@@ -36,13 +47,8 @@ export type CertificateView = {
   /** already formatted, e.g. "22 أكتوبر 2026" */
   dateLabel?: string;
   description?: string;
-  alt: string;
-  width: number;
-  height: number;
-  thumb: { src: string; srcSet: string };
-  full: { src: string; srcSet: string };
-  /** untouched original file, for "open full size" */
-  original: string;
+  /** at least one; the first is the cover shown on the card */
+  pages: CertificatePage[];
 };
 
 /** "2026-10-22" -> "22 أكتوبر 2026" (Arabic month names, Latin digits like the rest of the site) */

@@ -18,7 +18,7 @@ export default function CertificatesGallery({
   items: CertificateView[];
 }) {
   const [filter, setFilter] = useState<Filter>("all");
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [open, setOpen] = useState<{ index: number; page: number } | null>(null);
 
   const tabs = useMemo(() => {
     const counts = new Map<CertificateCategory, number>();
@@ -56,7 +56,7 @@ export default function CertificatesGallery({
                     aria-pressed={active}
                     onClick={() => {
                       setFilter(t.value);
-                      setOpenIndex(null);
+                      setOpen(null);
                     }}
                     className={`flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-[15px] font-bold transition-colors motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold ${
                       active ? "bg-teal text-white" : "text-ink hover:bg-bg"
@@ -83,16 +83,16 @@ export default function CertificatesGallery({
       <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((item, i) => (
           <li key={item.id}>
-            <CertificateCard item={item} onOpen={() => setOpenIndex(i)} />
+            <CertificateCard item={item} onOpen={() => setOpen({ index: i, page: 0 })} />
           </li>
         ))}
       </ul>
 
       <CertificateLightbox
         items={visible}
-        index={openIndex}
-        onIndex={setOpenIndex}
-        onClose={() => setOpenIndex(null)}
+        open={open}
+        onChange={(index, page) => setOpen({ index, page })}
+        onClose={() => setOpen(null)}
       />
     </>
   );

@@ -18,27 +18,52 @@ export default function CertificateCard({
   item: CertificateView;
   onOpen: () => void;
 }) {
+  const cover = item.pages[0];
+  const pageCount = item.pages.length;
+
   return (
     <article className="group relative flex h-full flex-col rounded-xl border border-line bg-surface p-3.5 transition-colors hover:border-teal motion-reduce:transition-none has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold">
       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-md border border-line bg-bg shadow-[0_6px_22px_rgba(13,42,92,0.12)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={item.thumb.src}
-          srcSet={item.thumb.srcSet}
+          src={cover.thumb.src}
+          srcSet={cover.thumb.srcSet}
           sizes="(min-width: 1024px) 380px, (min-width: 640px) 46vw, 92vw"
-          alt={item.alt}
-          width={item.width}
-          height={item.height}
+          alt={cover.alt}
+          width={cover.width}
+          height={cover.height}
           loading="lazy"
           className="h-full w-full object-contain p-2"
         />
       </div>
 
       <div className="flex-1">
-        <span className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-0.5 text-[13px] font-bold text-teal">
-          <CategoryIcon category={item.category} size={14} />
-          {CATEGORY_META[item.category].label}
-        </span>
+        <div className="mt-3.5 flex flex-wrap gap-1.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-0.5 text-[13px] font-bold text-teal">
+            <CategoryIcon category={item.category} size={14} />
+            {CATEGORY_META[item.category].label}
+          </span>
+          {pageCount > 1 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-0.5 text-[13px] font-bold text-muted">
+              {/* stacked pages */}
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="8" y="3" width="13" height="13" rx="2" />
+                <path d="M16 20H5a2 2 0 0 1-2-2V8" />
+              </svg>
+              {pageCount} صور
+            </span>
+          )}
+        </div>
         <h2 className="mt-2 text-[18px] font-extrabold leading-relaxed text-ink">
           {item.title}
         </h2>

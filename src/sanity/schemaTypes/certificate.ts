@@ -1,4 +1,4 @@
-import { defineField, defineType } from "sanity";
+import { defineArrayMember, defineField, defineType } from "sanity";
 import {
   CATEGORY_META,
   CATEGORY_ORDER,
@@ -17,12 +17,14 @@ export const certificateType = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
-      name: "image",
-      title: "صورة الشهادة",
+      name: "images",
+      title: "صور الشهادة",
       description:
-        "ارفع الشهادة كاملة بجودة واضحة (يُفضّل عرض لا يقل عن 1600 بكسل). أي نسبة أبعاد مقبولة: أفقية أو رأسية.",
-      type: "image",
-      validation: (rule) => rule.required(),
+        "ارفع صورة واحدة أو أكثر (مثلًا وجها الشهادة أو عدة صفحات). الصورة الأولى هي الغلاف الذي يظهر في البطاقة، والباقي يُعرض بالترتيب داخل نافذة العرض. يُفضّل عرض لا يقل عن 1600 بكسل، وأي نسبة أبعاد مقبولة.",
+      type: "array",
+      of: [defineArrayMember({ type: "image" })],
+      options: { layout: "grid" },
+      validation: (rule) => rule.required().min(1),
     }),
     defineField({
       name: "category",
@@ -84,7 +86,7 @@ export const certificateType = defineType({
       title: "title",
       issuer: "issuer",
       category: "category",
-      media: "image",
+      media: "images.0",
     },
     prepare: ({ title, issuer, category, media }) => ({
       title,

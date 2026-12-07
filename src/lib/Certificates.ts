@@ -14,15 +14,17 @@ export type CertificateRaw = {
   issuer?: string;
   date?: string;
   description?: string;
-  image?: SanityImage;
-  width?: number;
-  height?: number;
+  images?: (SanityImage & { width?: number; height?: number })[];
 };
 
-export const CERTIFICATES_QUERY = `*[_type == "certificate" && defined(image.asset)] | order(order asc, date desc, _createdAt desc){
-  _id, title, category, issuer, date, description, image,
-  "width": image.asset->metadata.dimensions.width,
-  "height": image.asset->metadata.dimensions.height
+// `coalesce` keeps any certificate saved with the old single `image` field working.
+export const CERTIFICATES_QUERY = `*[_type == "certificate" && (defined(images[0].asset) || defined(image.asset))] | order(order asc, date desc, _createdAt desc){
+  _id, title, category, issuer, date, description,
+  "images": coalesce(images, [image])[defined(asset)]{
+    ...,
+    "width": asset->metadata.dimensions.width,
+    "height": asset->metadata.dimensions.height
+  }
 }`;
 
 const srcs = (image: SanityImage, widths: [number, number, number]) => {
@@ -36,10 +38,11 @@ const srcs = (image: SanityImage, widths: [number, number, number]) => {
 /** Runs on the server: cleans stega, formats the date and builds every image URL. */
 export function toCertificateViews(raw: CertificateRaw[]): CertificateView[] {
   return raw
-    .filter((c) => c.image?.asset)
+    .filter((c) => c.images?.some((img) => img.asset))
     .map((c) => {
-      const image = c.image as SanityImage;
       const category = stegaClean(c.category);
+      const images = c.images!.filter((img) => img.asset);
+      const title = stegaClean(c.title);
       return {
         id: c._id,
         title: c.title,
@@ -47,12 +50,17 @@ export function toCertificateViews(raw: CertificateRaw[]): CertificateView[] {
         issuer: c.issuer,
         dateLabel: formatDate(c.date ? stegaClean(c.date) : undefined),
         description: c.description,
-        alt: `شهادة: ${stegaClean(c.title)}`,
-        width: c.width ?? 1200,
-        height: c.height ?? 900,
-        thumb: srcs(image, [480, 720, 960]),
-        full: srcs(image, [1000, 1600, 2200]),
-        original: urlFor(image).url(),
+        pages: images.map((img, i) => ({
+          alt:
+            images.length > 1
+              ? `شهادة: ${title} – صفحة ${i + 1} من ${images.length}`
+              : `شهادة: ${title}`,
+          width: img.width ?? 1200,
+          height: img.height ?? 900,
+          thumb: srcs(img, [480, 720, 960]),
+          full: srcs(img, [1000, 1600, 2200]),
+          original: urlFor(img).url(),
+        })),
       };
     });
 }
