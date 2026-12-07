@@ -127,6 +127,20 @@ export const contactSection = defineType({
       type: "string",
       validation: (r) => r.email(),
     }),
+    defineField({
+      name: "facebook",
+      title: "رابط صفحة فيسبوك",
+      description: "الصق الرابط كاملًا، مثل: https://www.facebook.com/username — يختفي الزر إذا تُرك فارغًا.",
+      type: "url",
+      validation: (r) =>
+        r.uri({ scheme: ["https", "http"] }).custom((value) => {
+          if (!value) return true;
+          return (
+            /^https?:\/\/([a-z0-9-]+\.)?(facebook\.com|fb\.com|fb\.me)\//i.test(value) ||
+            "يجب أن يكون رابط فيسبوك"
+          );
+        }),
+    }),
   ],
   preview: preview("تواصل"),
 });

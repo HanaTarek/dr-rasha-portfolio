@@ -3,11 +3,10 @@ import { dataset, projectId, studioUrl } from "@/sanity/env";
 import Section from "./Section";
 import Card, { CardGrid } from "./Card";
 import InfoList from "./InfoList";
+import ContactLinks from "./ContactLinks";
 import type { SectionBlock } from "@/lib/types";
 
 const chip = "rounded-full border border-line bg-surface px-3.5 py-1.5 text-[15px] font-semibold";
-const cta =
-  "inline-block rounded-xl border-2 border-btn bg-btn px-[26px] py-3 font-bold text-btn-ink no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold";
 
 const attr = (path: string) =>
   createDataAttribute({ projectId, dataset, baseUrl: studioUrl, id: "homePage", type: "homePage", path }).toString();
@@ -90,13 +89,7 @@ export default function SectionRenderer({
             return (
               <Section key={s._key} {...common}>
                 {s.intro && <p className="mb-4">{s.intro}</p>}
-                {s.email && (
-                  <p>
-                    <a href={`mailto:${stegaClean(s.email)}`} className={cta}>
-                      {s.email}
-                    </a>
-                  </p>
-                )}
+                <ContactLinks email={s.email} facebook={s.facebook} />
               </Section>
             );
 

@@ -23,21 +23,11 @@ export const galleryEventType = defineType({
     }),
     defineField({
       name: "slug",
+      hidden: true,
       title: "رابط الفعالية",
-      description:
-        'اضغط "Generate" ليُنشأ تلقائيًا من العنوان. حروف إنجليزية فقط، ويظهر في الرابط /gallery/...',
       type: "slug",
       options: { source: "title", slugify },
       group: "info",
-      validation: (rule) =>
-        rule.required().custom((value) => {
-          const s = value?.current;
-          if (!s) return true;
-          return (
-            /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s) ||
-            "حروف إنجليزية صغيرة وأرقام وشرطات (-) فقط"
-          );
-        }),
     }),
     defineField({
       name: "category",
@@ -65,6 +55,7 @@ export const galleryEventType = defineType({
     }),
     defineField({
       name: "location",
+      hidden: true,
       title: "المكان",
       description: "مثال: القاهرة، مصر — جامعة حلوان",
       type: "string",
@@ -72,6 +63,7 @@ export const galleryEventType = defineType({
     }),
     defineField({
       name: "role",
+      hidden: true,
       title: "دورك في الفعالية",
       description: "اختياري. مثال: متحدثة رئيسية، رئيسة اللجنة العلمية، مُكرَّمة",
       type: "string",
@@ -79,6 +71,7 @@ export const galleryEventType = defineType({
     }),
     defineField({
       name: "summary",
+      hidden: true,
       title: "نبذة قصيرة",
       description: "جملة أو جملتان تظهران في بطاقة الفعالية (حتى 160 حرفًا).",
       type: "text",
@@ -88,6 +81,7 @@ export const galleryEventType = defineType({
     }),
     defineField({
       name: "description",
+      hidden: true,
       title: "ما هي الفعالية؟",
       description:
         "شرح الفعالية: موضوعها، الجهة المنظِّمة، ومشاركتك فيها. يُعرض في صفحة الفعالية. اترك سطرًا فارغًا بين الفقرات.",
@@ -97,6 +91,7 @@ export const galleryEventType = defineType({
     }),
     defineField({
       name: "highlights",
+      hidden: true,
       title: "أبرز النقاط",
       description: "اختياري. نقطة في كل سطر (مثل: أبرز المحاور أو النتائج).",
       type: "array",
@@ -105,6 +100,7 @@ export const galleryEventType = defineType({
     }),
     defineField({
       name: "featured",
+      hidden: true,
       title: "فعالية مميزة",
       description: "تظهر كبيرة في أعلى المعرض (تُعرض أول فعالية مميزة فقط).",
       type: "boolean",
@@ -149,16 +145,7 @@ export const galleryEventType = defineType({
     }),
   ],
   preview: {
-    select: {
-      title: "title",
-      date: "date",
-      location: "location",
-      media: "cover",
-    },
-    prepare: ({ title, date, location, media }) => ({
-      title,
-      subtitle: [date, location].filter(Boolean).join(" • "),
-      media,
-    }),
+    select: { title: "title", date: "date", media: "cover" },
+    prepare: ({ title, date, media }) => ({ title, subtitle: date, media }),
   },
 });

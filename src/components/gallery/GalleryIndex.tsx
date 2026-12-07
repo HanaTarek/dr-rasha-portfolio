@@ -8,20 +8,22 @@ import {
   type GalleryCategory,
 } from "@/lib/gallery-meta";
 import EventCard from "./EventCard";
-import FeaturedEvent from "./FeaturedEvent";
+import EventLightbox from "./EventLightbox";
+import { isSlowConnection } from "@/lib/network";
 
 type Filter = "all" | GalleryCategory;
 const PAGE = 9;
 
 /*
- * The server sends only covers (no photos). Here: category filter + "show more", so even a
- * long list never renders more than 9 cards at first; the rest are added on demand.
+ * Category filter + "show more", so a long list never renders more than 9 cards at first.
+ * A card opens the pop-up; photos are only downloaded once it is open.
  */
 export default function GalleryIndex({ items }: { items: EventView[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [shown, setShown] = useState(PAGE);
-
-  const featured = filter === "all" ? items.find((i) => i.featured) : undefined;
+  const [open, setOpen] = useState<{ id: string; index: number; slow: boolean } | null>(null);
+  // looked up by id, so a live update from Sanity never swaps the open event
+  const openEvent = items.find((i) => i.id === open?.id);
 
   const tabs = useMemo(() => {
     const counts = new Map<GalleryCategory, number>();
@@ -37,22 +39,12 @@ export default function GalleryIndex({ items }: { items: EventView[] }) {
   }, [items]);
 
   const list = useMemo(
-    () =>
-      items.filter(
-        (i) =>
-          (filter === "all" || i.category === filter) && i.id !== featured?.id,
-      ),
-    [items, filter, featured],
+    () => items.filter((i) => filter === "all" || i.category === filter),
+    [items, filter],
   );
 
   return (
     <>
-      {featured && (
-        <div className="mb-9">
-          <FeaturedEvent item={featured} />
-        </div>
-      )}
-
       {tabs.length > 2 && (
         <nav
           aria-label="تصفية الفعاليات حسب النوع"
@@ -96,8 +88,11 @@ export default function GalleryIndex({ items }: { items: EventView[] }) {
         <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {list.slice(0, shown).map((item, i) => (
             <li key={item.id}>
-              {/* only the first card is above the fold when there is no featured event */}
-              <EventCard item={item} priority={!featured && i === 0} />
+              <EventCard
+                item={item}
+                priority={i === 0}
+                onOpen={() => setOpen({ id: item.id, index: 0, slow: isSlowConnection() })}
+              />
             </li>
           ))}
         </ul>
@@ -114,6 +109,14 @@ export default function GalleryIndex({ items }: { items: EventView[] }) {
           </button>
         </div>
       )}
+
+      <EventLightbox
+        event={openEvent}
+        index={open?.index ?? 0}
+        slow={open?.slow ?? false}
+        onIndex={(index) => setOpen((o) => (o ? { ...o, index } : o))}
+        onClose={() => setOpen(null)}
+      />
     </>
   );
 }

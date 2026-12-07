@@ -29,50 +29,32 @@ export const isGalleryCategory = (v: unknown): v is GalleryCategory =>
 
 type Src = { src: string; srcSet: string };
 
-/** Event cover, already cropped on Sanity's side (honouring the hotspot) for each use. */
+/** Event cover, already cropped on Sanity's side (honouring the hotspot) for the grid. */
 export type CoverView = {
   alt: string;
   lqip?: string;
   /** 4:3 crop, small: grid cards */
   card: Src;
-  /** 16:10 crop: the featured event */
-  feature: Src;
-  /** 16:9 crop: top of the event page */
-  hero: Src;
-};
-
-export type EventView = {
-  id: string;
-  slug: string;
-  title: string;
-  category: GalleryCategory;
-  dateLabel?: string;
-  location?: string;
-  summary?: string;
-  featured: boolean;
-  photoCount: number;
-  cover: CoverView;
 };
 
 export type PhotoView = {
   alt: string;
   caption?: string;
-  /** real (crop-aware) size, so the layout never jumps while images load */
   width: number;
   height: number;
-  /** a ~1 KB blurred preview shown instantly while the real image downloads */
-  lqip?: string;
-  thumb: Src;
+  /** tiny square for the thumbnail strip */
+  thumb: string;
   /** used instead of `full` on slow connections / Data Saver */
   mid: string;
   full: Src;
 };
 
-export type EventDetailView = EventView & {
-  description?: string;
-  role?: string;
-  highlights: string[];
+export type EventView = {
+  id: string;
+  title: string;
+  category: GalleryCategory;
+  dateLabel?: string;
+  cover: CoverView;
+  /** cover first, then the event photos; shown in the pop-up */
   photos: PhotoView[];
-  prev?: { slug: string; title: string };
-  next?: { slug: string; title: string };
 };

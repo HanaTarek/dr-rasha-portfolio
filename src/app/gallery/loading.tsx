@@ -11,16 +11,6 @@ export default function Loading() {
         </h1>
       </header>
       <div aria-hidden="true" className="animate-pulse motion-reduce:animate-none">
-        <div className="mb-9 grid overflow-hidden rounded-3xl border border-line bg-surface lg:grid-cols-[1.3fr_1fr]">
-          <div className="aspect-[16/10] bg-line/40" />
-          <div className="space-y-4 p-8">
-            <div className="h-4 w-28 rounded bg-line/60" />
-            <div className="h-8 w-4/5 rounded bg-line/60" />
-            <div className="h-4 w-1/2 rounded bg-line/60" />
-            <div className="h-4 w-full rounded bg-line/60" />
-            <div className="h-11 w-44 rounded-full bg-line/60" />
-          </div>
-        </div>
         <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 3 }, (_, i) => (
             <li key={i} className="overflow-hidden rounded-2xl border border-line bg-surface">

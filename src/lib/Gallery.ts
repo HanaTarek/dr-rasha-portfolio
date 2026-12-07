@@ -5,7 +5,6 @@ import { formatDate } from "./certificate-meta";
 import {
   isGalleryCategory,
   type CoverView,
-  type EventDetailView,
   type EventView,
   type PhotoView,
 } from "./gallery-meta";
@@ -19,45 +18,19 @@ type RawImage = SanityImage & {
 
 export type EventRaw = {
   _id: string;
-  title: string;
-  slug: string;
+  title?: string;
   date?: string;
-  location?: string;
   category?: string | null;
-  featured?: boolean;
-  summary?: string;
-  description?: string;
-  role?: string;
-  highlights?: string[];
-  photoCount?: number;
   cover?: RawImage;
-  photos?: RawImage[];
+  photos?: RawImage[] | null;
 };
 
 const IMG = `..., "lqip": asset->metadata.lqip, "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height`;
 
-const ORDER = `order(order asc, date desc, _createdAt desc)`;
-
-// List page: only covers + counts, never the photos themselves (keeps the payload tiny)
-export const GALLERY_LIST_QUERY = `*[_type == "galleryEvent" && defined(slug.current) && defined(cover.asset)] | ${ORDER}{
-  _id, title, "slug": slug.current, date, location, category, featured, summary,
-  "photoCount": count(photos[defined(asset)]),
-  "cover": cover{ ${IMG} }
-}`;
-
-export const GALLERY_TITLE_QUERY = `*[_type == "galleryEvent" && slug.current == $slug][0]{
-  title, summary, "cover": cover{ ... }
-}`;
-
-export const GALLERY_EVENT_QUERY = `{
-  "event": *[_type == "galleryEvent" && slug.current == $slug][0]{
-    _id, title, "slug": slug.current, date, location, category, featured, summary,
-    description, role, highlights,
-    "photoCount": count(photos[defined(asset)]),
-    "cover": cover{ ${IMG} },
-    "photos": photos[defined(asset)]{ ${IMG} }
-  },
-  "all": *[_type == "galleryEvent" && defined(slug.current)] | ${ORDER}{ "slug": slug.current, title }
+export const GALLERY_LIST_QUERY = `*[_type == "galleryEvent" && defined(cover.asset)] | order(order asc, date desc, _createdAt desc){
+  _id, title, date, category,
+  "cover": cover{ ${IMG} },
+  "photos": photos[defined(asset)]{ ${IMG} }
 }`;
 
 // ---------- image helpers (server) ----------
@@ -76,7 +49,7 @@ const dims = (img: RawImage) => {
 /** WebP/AVIF automatically, a fixed quality, optional exact crop that follows the hotspot. */
 const build = (img: RawImage, w: number, q: number, ratio?: number) => {
   let b = urlFor(img).width(w).auto("format").quality(q);
-  if (ratio) b = b.height(Math.round(w / ratio)).fit("crop");
+  b = ratio ? b.height(Math.round(w / ratio)).fit("crop") : b.fit("max");
   return b.url();
 };
 
@@ -90,67 +63,36 @@ const toCover = (img: RawImage, title: string): CoverView => ({
   lqip: img.lqip,
   // small + quality 60: the grid is made of these, so it stays light on slow networks
   card: set(img, [360, 540, 720], 60, 4 / 3),
-  feature: set(img, [640, 960, 1280], 64, 16 / 10),
-  hero: set(img, [640, 1000, 1400, 1800], 66, 16 / 9),
 });
 
 const toPhoto = (img: RawImage, title: string, i: number, n: number): PhotoView => {
-  const { width, height } = dims(img);
-  const caption = img.caption ? img.caption : undefined;
+  const caption = img.caption || undefined;
   return {
     alt: caption ? stegaClean(caption) : `${stegaClean(title)} – صورة ${i + 1} من ${n}`,
     caption,
-    width,
-    height,
-    lqip: img.lqip,
-    thumb: set(img, [320, 480, 640], 58),
+    ...dims(img),
+    thumb: build(img, 160, 55, 4 / 3),
     mid: build(img, 900, 60),
-    full: set(img, [1000, 1400, 2000], 72),
+    full: set(img, [800, 1200, 1800], 72),
   };
-};
-
-const toCategory = (c?: string | null) => {
-  const v = stegaClean(c);
-  return isGalleryCategory(v) ? v : "other";
 };
 
 export function toEventView(r: EventRaw): EventView {
+  const title = r.title ?? "";
+  const category = stegaClean(r.category);
+  const cover = r.cover as RawImage;
+  const photos = (r.photos ?? []).filter((p) => p.asset);
+  // The cover is the first picture of the pop-up. If it was also uploaded inside
+  // "صور الفعالية", that copy is used (it may carry a caption) and is not repeated.
+  const same = (p: RawImage) => p.asset?._ref === cover.asset?._ref;
+  const slides = [photos.find(same) ?? cover, ...photos.filter((p) => !same(p))];
+
   return {
     id: r._id,
-    slug: stegaClean(r.slug),
-    title: r.title,
-    category: toCategory(r.category),
+    title,
+    category: isGalleryCategory(category) ? category : "other",
     dateLabel: formatDate(r.date ? stegaClean(r.date) : undefined),
-    location: r.location,
-    summary: r.summary,
-    featured: !!r.featured,
-    photoCount: r.photoCount ?? 0,
-    cover: toCover(r.cover as RawImage, r.title),
+    cover: toCover(cover, title),
+    photos: slides.map((p, i) => toPhoto(p, title, i, slides.length)),
   };
 }
-
-export function toEventDetail(
-  r: EventRaw,
-  all: { slug: string; title: string }[],
-): EventDetailView {
-  const photos = (r.photos ?? []).filter((p) => p.asset);
-  const slugs = all.map((a) => stegaClean(a.slug));
-  const i = slugs.indexOf(stegaClean(r.slug));
-  const prev = i > 0 ? all[i - 1] : undefined;
-  const next = i >= 0 && i < all.length - 1 ? all[i + 1] : undefined;
-  return {
-    ...toEventView(r),
-    description: r.description,
-    role: r.role,
-    highlights: r.highlights ?? [],
-    photos: photos.map((p, k) => toPhoto(p, r.title, k, photos.length)),
-    prev: prev && { slug: stegaClean(prev.slug), title: prev.title },
-    next: next && { slug: stegaClean(next.slug), title: next.title },
-  };
-}
-
-/** Open Graph image for link previews (small, only fetched by crawlers). */
-export const ogImageUrl = (cover?: RawImage) =>
-  cover?.asset
-    ? urlFor(cover).width(1200).height(630).fit("crop").auto("format").quality(70).url()
-    : undefined;

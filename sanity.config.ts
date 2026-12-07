@@ -93,14 +93,10 @@ export default defineConfig({
             }),
           }),
           galleryEvent: defineLocations({
-            select: { title: "title", slug: "slug.current" },
+            select: { title: "title" },
             resolve: (doc) => ({
               locations: [
-                {
-                  title: doc?.title || "فعالية",
-                  href: doc?.slug ? `/gallery/${doc.slug}` : "/gallery",
-                },
-                { title: "معرض الفعاليات", href: "/gallery" },
+                { title: doc?.title || "معرض الفعاليات", href: "/gallery" },
               ],
             }),
           }),

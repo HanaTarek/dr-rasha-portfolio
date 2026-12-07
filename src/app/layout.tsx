@@ -24,6 +24,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     draftMode(),
   ]);
   const page = data as unknown as HomePage | null;
+  const contact = page?.sections?.find((s) => s._type === "contactSection");
 
   return (
     <html
@@ -44,7 +45,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider>
           <Navbar />
           {children}
-          <Footer text={page?.footerText} />
+          <Footer
+            text={page?.footerText}
+            email={contact?.email}
+            facebook={contact?.facebook}
+          />
         </ThemeProvider>
         {/* Mounted ONCE for the whole site: a single live-events connection that survives navigation */}
         <SanityLive />

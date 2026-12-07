@@ -17,7 +17,12 @@ export type CardBlock = BlockBase & {
   _type: "cardSection";
   cards?: { _key: string; title: string; text?: string; items?: string[] }[];
 };
-export type ContactBlock = BlockBase & { _type: "contactSection"; intro?: string; email?: string };
+export type ContactBlock = BlockBase & {
+  _type: "contactSection";
+  intro?: string;
+  email?: string;
+  facebook?: string;
+};
 
 export type SectionBlock = SkillsBlock | ListBlock | TimelineBlock | CardBlock | ContactBlock;
 

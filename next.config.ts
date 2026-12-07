@@ -24,6 +24,11 @@ const nextConfig: NextConfig = {
     ];
   },
 
+  // old per-event pages were replaced by the pop-up on /gallery
+  async redirects() {
+    return [{ source: "/gallery/:slug", destination: "/gallery", permanent: false }];
+  },
+
   async headers() {
     const immutable = [
       { key: "Cache-Control", value: "public, max-age=31536000, immutable" },

@@ -1,8 +1,21 @@
-export default function Footer({ text }: { text?: string }) {
-  if (!text) return null;
+import ContactLinks from "./ContactLinks";
+
+export default function Footer({
+  text,
+  email,
+  facebook,
+}: {
+  text?: string;
+  email?: string;
+  facebook?: string;
+}) {
+  if (!text && !email && !facebook) return null;
   return (
     <footer className="border-t border-line py-9 text-center text-muted">
-      <div className="mx-auto max-w-[1000px] px-5">{text}</div>
+      <div className="mx-auto max-w-[1000px] px-5">
+        <ContactLinks email={email} facebook={facebook} className="mb-5 justify-center text-[15px]" />
+        {text}
+      </div>
     </footer>
   );
 }
