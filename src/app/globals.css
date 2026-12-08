@@ -79,3 +79,7 @@
     }
   }
 }
+/* the home page already shows email + Facebook in its contact section */
+body:has([data-home]) [data-footer-contact] {
+  display: none;
+}

@@ -22,7 +22,7 @@ export default async function Home() {
   }
 
   return (
-    <main>
+    <main data-home>
       <Hero hero={page.hero} />
       <SectionRenderer sections={page.sections ?? []} editable={isDraftMode} />
     </main>
