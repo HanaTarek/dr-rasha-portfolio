@@ -6,6 +6,7 @@ import "./globals.css";
 import Navbar from "@/components/Navbar/Navbar";
 import { ThemeProvider } from "@/context/ThemeContext";
 import Footer from "@/components/Footer";
+import DraftModeControls from "@/components/DraftModeControls";
 import { sanityFetch, SanityLive } from "@/lib/live";
 import { HOME_QUERY } from "@/lib/sanity";
 import type { HomePage } from "@/lib/types";
@@ -53,7 +54,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </ThemeProvider>
         {/* Mounted ONCE for the whole site: a single live-events connection that survives navigation */}
         <SanityLive />
-        {isDraftMode && <VisualEditing />}
+        {isDraftMode && (
+          <DraftModeControls>
+            <VisualEditing />
+          </DraftModeControls>
+        )}
       </body>
     </html>
   );
