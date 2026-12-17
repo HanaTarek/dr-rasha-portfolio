@@ -1,10 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import {
-  CATEGORY_META,
-  type CertificateView,
-} from "@/lib/certificate-meta";
+import { useEffect, useRef, useState } from "react";
+import { CATEGORY_META, type CertificateView } from "@/lib/certificate-meta";
 import CategoryIcon from "./CategoryIcon";
 
 const focusGold =
@@ -27,6 +24,85 @@ const chevron = (d: string, size = 20) => (
     <path d={d} />
   </svg>
 );
+
+/*
+ * One image with its loading and error states. While it downloads, a blurred thumbnail
+ * and a spinner show. The parent gives it a key, so the state resets for every image.
+ */
+function LightboxImage({
+  page,
+  maxHeight,
+}: {
+  page: CertificateView["pages"][number];
+  maxHeight: string;
+}) {
+  const [status, setStatus] = useState<"loading" | "loaded" | "error">(
+    "loading",
+  );
+  const [attempt, setAttempt] = useState(0);
+
+  return (
+    <>
+      {status === "loading" && (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={page.thumb.src}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full object-contain p-4 blur-md"
+          />
+          <div
+            role="status"
+            className="pointer-events-none absolute inset-0 grid place-items-center"
+          >
+            <span className="size-12 animate-spin rounded-full border-4 border-line border-t-teal bg-bg/70 motion-reduce:animate-none" />
+            <span className="sr-only">جارٍ تحميل الصورة</span>
+          </div>
+        </>
+      )}
+
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        key={attempt}
+        // a cached image can be ready before onLoad is attached
+        ref={(el) => {
+          if (el?.complete && el.naturalWidth > 0) setStatus("loaded");
+        }}
+        onLoad={() => setStatus("loaded")}
+        onError={() => setStatus("error")}
+        src={page.full.src}
+        srcSet={page.full.srcSet}
+        sizes="(min-width: 1024px) 660px, 95vw"
+        alt={page.alt}
+        width={page.width}
+        height={page.height}
+        className={`block h-auto w-auto max-w-full rounded-md border border-line object-contain shadow-[0_6px_22px_rgba(13,42,92,0.18)] transition-opacity duration-300 motion-reduce:transition-none ${maxHeight} ${
+          status === "loaded" ? "opacity-100" : "opacity-0"
+        }`}
+      />
+
+      {status === "error" && (
+        <div
+          role="alert"
+          className="absolute inset-0 grid place-content-center justify-items-center gap-3 px-16 text-center"
+        >
+          <p className="font-bold text-ink">تعذّر تحميل الصورة</p>
+          <button
+            type="button"
+            onClick={() => {
+              setStatus("loading");
+              setAttempt((a) => a + 1);
+            }}
+            className={`cursor-pointer rounded-full border-2 border-btn px-6 py-2 font-bold text-btn hover:bg-btn hover:text-btn-ink ${focusGold}`}
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
 
 /*
  * The "slideshow" lives here: a native <dialog> (focus trap, Esc, page behind it inert,
@@ -91,18 +167,20 @@ export default function CertificateLightbox({
   // warm the cache for the neighbouring images so flipping feels instant
   useEffect(() => {
     if (!open || !item) return;
-    const urls: string[] = [];
+    const next: CertificateView["pages"] = [];
     if (pageCount > 1) {
-      urls.push(item.pages[(page + 1) % pageCount].full.src);
-      urls.push(item.pages[(page - 1 + pageCount) % pageCount].full.src);
+      next.push(item.pages[(page + 1) % pageCount]);
+      next.push(item.pages[(page - 1 + pageCount) % pageCount]);
     }
     if (count > 1) {
-      urls.push(items[(open.index + 1) % count].pages[0].full.src);
-      urls.push(items[(open.index - 1 + count) % count].pages[0].full.src);
+      next.push(items[(open.index + 1) % count].pages[0]);
+      next.push(items[(open.index - 1 + count) % count].pages[0]);
     }
-    urls.forEach((src) => {
+    // same srcSet and sizes as the visible image, so the browser picks the same file
+    next.forEach((p) => {
       const img = new window.Image();
-      img.src = src;
+      img.sizes = "(min-width: 1024px) 660px, 95vw";
+      img.srcset = p.full.srcSet;
     });
   }, [open, item, page, pageCount, count, items]);
 
@@ -124,10 +202,12 @@ export default function CertificateLightbox({
           e.preventDefault();
           fn();
         };
-        if (e.key === "ArrowLeft") act(() => (pageCount > 1 ? step(1) : jump(1)));
+        if (e.key === "ArrowLeft")
+          act(() => (pageCount > 1 ? step(1) : jump(1)));
         else if (e.key === "ArrowRight")
           act(() => (pageCount > 1 ? step(-1) : jump(-1)));
-        else if (e.key === "ArrowDown" || e.key === "PageDown") act(() => jump(1));
+        else if (e.key === "ArrowDown" || e.key === "PageDown")
+          act(() => jump(1));
         else if (e.key === "ArrowUp" || e.key === "PageUp") act(() => jump(-1));
       }}
       className="m-auto max-h-[calc(100dvh-24px)] w-[min(1100px,calc(100%-24px))] overflow-hidden rounded-2xl border border-line bg-surface p-0 text-ink open:flex open:flex-col backdrop:bg-black/80"
@@ -140,7 +220,9 @@ export default function CertificateLightbox({
               <span className="text-teal">
                 <CategoryIcon category={item.category} />
               </span>
-              <span className="truncate">{CATEGORY_META[item.category].label}</span>
+              <span className="truncate">
+                {CATEGORY_META[item.category].label}
+              </span>
             </span>
 
             <div className="flex shrink-0 items-center gap-2">
@@ -202,7 +284,7 @@ export default function CertificateLightbox({
             {/* image area */}
             <div className="flex flex-col bg-bg lg:min-h-0">
               <div
-                className="relative grid flex-1 place-items-center p-4"
+                className="relative grid min-h-[40dvh] flex-1 place-items-center overflow-hidden p-4"
                 onTouchStart={(e) => {
                   touchX.current = e.touches[0].clientX;
                 }}
@@ -218,20 +300,14 @@ export default function CertificateLightbox({
                   }
                 }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <LightboxImage
                   key={`${item.id}-${page}`}
-                  src={current.full.src}
-                  srcSet={current.full.srcSet}
-                  sizes="(min-width: 1024px) 660px, 95vw"
-                  alt={current.alt}
-                  width={current.width}
-                  height={current.height}
-                  className={`block h-auto w-auto max-w-full rounded-md border border-line object-contain shadow-[0_6px_22px_rgba(13,42,92,0.18)] ${
+                  page={current}
+                  maxHeight={
                     pageCount > 1
                       ? "max-h-[38dvh] lg:max-h-[calc(100dvh-190px)]"
                       : "max-h-[44dvh] lg:max-h-[calc(100dvh-112px)]"
-                  }`}
+                  }
                 />
 
                 {pageCount > 1 && (
@@ -345,7 +421,6 @@ export default function CertificateLightbox({
                   <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
                 </svg>
               </a>
-
             </div>
           </div>
         </>

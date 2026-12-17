@@ -1,8 +1,46 @@
-import {
-  CATEGORY_META,
-  type CertificateView,
-} from "@/lib/certificate-meta";
+import { useState } from "react";
+import { CATEGORY_META, type CertificateView } from "@/lib/certificate-meta";
 import CategoryIcon from "./CategoryIcon";
+
+/*
+ * The cover thumbnail: a shimmer while it downloads, then it fades in from blurred to sharp.
+ */
+function CoverImage({ cover }: { cover: CertificateView["pages"][number] }) {
+  const [status, setStatus] = useState<"loading" | "loaded" | "error">(
+    "loading",
+  );
+
+  return (
+    <>
+      {status === "loading" && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-2 animate-pulse rounded bg-line motion-reduce:animate-none"
+        />
+      )}
+
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        // the image can finish (or fail) before React attaches onLoad / onError
+        ref={(el) => {
+          if (el?.complete) setStatus(el.naturalWidth > 0 ? "loaded" : "error");
+        }}
+        onLoad={() => setStatus("loaded")}
+        onError={() => setStatus("error")}
+        src={cover.thumb.src}
+        srcSet={cover.thumb.srcSet}
+        sizes="(min-width: 1024px) 380px, (min-width: 640px) 46vw, 92vw"
+        alt={cover.alt}
+        width={cover.width}
+        height={cover.height}
+        loading="lazy"
+        className={`relative h-full w-full object-contain p-2 transition-[opacity,filter] duration-500 motion-reduce:transition-none ${
+          status === "loading" ? "opacity-0 blur-md" : "opacity-100 blur-0"
+        }`}
+      />
+    </>
+  );
+}
 
 /*
  * One card = thumbnail + title + issuer/date + a 3-line description. The only interactive
@@ -24,17 +62,7 @@ export default function CertificateCard({
   return (
     <article className="group relative flex h-full flex-col rounded-xl border border-line bg-surface p-3.5 transition-colors hover:border-teal motion-reduce:transition-none has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold">
       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-md border border-line bg-bg shadow-[0_6px_22px_rgba(13,42,92,0.12)]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={cover.thumb.src}
-          srcSet={cover.thumb.srcSet}
-          sizes="(min-width: 1024px) 380px, (min-width: 640px) 46vw, 92vw"
-          alt={cover.alt}
-          width={cover.width}
-          height={cover.height}
-          loading="lazy"
-          className="h-full w-full object-contain p-2"
-        />
+        <CoverImage cover={cover} />
       </div>
 
       <div className="flex-1">

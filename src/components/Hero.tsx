@@ -2,7 +2,6 @@ import Image from "next/image";
 import { stegaClean } from "next-sanity";
 import { urlFor } from "@/lib/sanity";
 import type { HeroData } from "@/lib/types";
-import deco from "@/assets/hero-deco.png";
 import rasha from "@/assets/rasha.png";
 
 export default function Hero({ hero }: { hero: HeroData }) {
@@ -16,28 +15,17 @@ export default function Hero({ hero }: { hero: HeroData }) {
       id="home"
       className="relative overflow-hidden bg-surface pt-8 pb-10 min-[761px]:pt-16 min-[761px]:pb-14"
     >
-      {/* decorative side images */}
-      <Image
-        src={deco}
-        alt=""
-        aria-hidden="true"
-        width={291}
-        height={560}
-        className="pointer-events-none absolute top-1/2 -right-[170px] h-[560px] w-auto -translate-y-1/2 opacity-[.16] max-[760px]:hidden"
-      />
-      <Image
-        src={deco}
-        alt=""
-        aria-hidden="true"
-        width={291}
-        height={560}
-        className="pointer-events-none absolute top-1/2 -left-[170px] h-[560px] w-auto -translate-y-1/2 -scale-x-100 opacity-[.16] max-[760px]:-left-[130px] max-[760px]:h-[360px]"
-      />
-
+      
       <div className="relative mx-auto grid max-w-[1000px] items-center gap-8 px-5 min-[861px]:grid-cols-[1.05fr_.95fr] min-[861px]:gap-12">
         <div>
-          <h1 className="mb-2 text-[clamp(34px,5vw,52px)] leading-[1.25] font-extrabold">{hero.name}</h1>
-          {hero.role && <p className="mb-4 text-xl leading-[1.6] font-bold text-teal">{hero.role}</p>}
+          <h1 className="mb-2 text-[clamp(22px,7vw,34px)] leading-[1.25] font-extrabold max-[760px]:whitespace-nowrap min-[761px]:text-[clamp(34px,5vw,52px)]">
+            {hero.name}
+          </h1>
+          {hero.role && (
+            <p className="mb-4 text-xl leading-[1.6] font-bold text-teal">
+              {hero.role}
+            </p>
+          )}
           {hero.bio && (
             <p className="max-w-[36em] text-[17px] whitespace-pre-line text-muted min-[761px]:text-lg">
               {hero.bio}
@@ -95,10 +83,15 @@ export default function Hero({ hero }: { hero: HeroData }) {
                   i >= 2 ? "max-[760px]:border-t" : "",
                 ].join(" ")}
               >
-                <b dir="ltr" className="block text-[38px] leading-[1.25] font-extrabold">
+                <b
+                  dir="ltr"
+                  className="block text-[38px] leading-[1.25] font-extrabold"
+                >
                   {s.value}
                 </b>
-                <span className="text-[15px] font-semibold text-muted">{s.label}</span>
+                <span className="text-[15px] font-semibold text-muted">
+                  {s.label}
+                </span>
               </div>
             ))}
           </div>

@@ -17,16 +17,8 @@ export default function Loading() {
       </header>
 
       <div aria-hidden="true" className="animate-pulse motion-reduce:animate-none">
-        {/* filter pill bar */}
-        <div className="mb-6 inline-flex gap-1.5 rounded-2xl border border-line bg-surface p-1.5">
-          {[72, 112, 104, 96].map((w, i) => (
-            <div
-              key={i}
-              className="h-[44px] rounded-xl bg-line/60"
-              style={{ width: w }}
-            />
-          ))}
-        </div>
+       
+
 
         <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
